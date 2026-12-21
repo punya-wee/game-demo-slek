@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ltpacnq5udl3"]
+
+[ext_resource type="Script" uid="uid://b4aekov45gp4k" path="res://scripts/main/hand_prototype_main.gd" id="1_main"]
+
+[node name="HandPrototypeMain" type="Node3D" unique_id=938037896]
+script = ExtResource("1_main")

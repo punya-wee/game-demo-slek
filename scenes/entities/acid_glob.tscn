@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/acid_glob.glb" id="1_mesh"]
+[ext_resource type="Script" path="res://scripts/entities/acid_glob_projectile.gd" id="2_script"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_glob"]
+radius = 0.19
+
+[node name="AcidGlob" type="Area3D" groups=["shootable_projectile"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_script")
+
+[node name="ModelRoot" type="Node3D" parent="."]
+
+[node name="Mesh" parent="ModelRoot" instance=ExtResource("1_mesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+
+[node name="AcidGlow" type="OmniLight3D" parent="ModelRoot"]
+light_color = Color(0.65, 1, 0.18, 1)
+light_energy = 1.3
+omni_range = 1.8
+
+[node name="Collider" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_glob")

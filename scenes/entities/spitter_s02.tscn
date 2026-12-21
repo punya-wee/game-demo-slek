@@ -1,0 +1,55 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/spitter_s02.glb" id="1_mesh"]
+[ext_resource type="Script" path="res://scripts/entities/bomber_s02_ai.gd" id="2_script"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_spitter_body"]
+radius = 0.34
+height = 1.60
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_acid_sac"]
+radius = 0.28
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_spitter_head"]
+radius = 0.17
+
+[node name="SpitterS02" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_script")
+specimen_id = "S-02"
+display_name = "Bomber S-02"
+max_hp = 95.0
+weakpoint_multiplier = 2.5
+
+[node name="ModelRoot" type="Node3D" parent="."]
+
+[node name="Mesh" parent="ModelRoot" instance=ExtResource("1_mesh")]
+
+[node name="AcidSacGlow" type="OmniLight3D" parent="ModelRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0.38)
+light_color = Color(0.65, 1, 0.18, 1)
+light_energy = 1.15
+omni_range = 2.4
+
+[node name="WeakPoint_Head" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0.34)
+collision_layer = 2
+collision_mask = 0
+metadata/hit_zone = "head"
+
+[node name="Shape" type="CollisionShape3D" parent="ModelRoot/WeakPoint_Head"]
+shape = SubResource("SphereShape3D_spitter_head")
+
+[node name="WeakPoint_AcidSac" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0.18)
+collision_layer = 2
+collision_mask = 0
+metadata/hit_zone = "acid_sac"
+
+[node name="Shape" type="CollisionShape3D" parent="ModelRoot/WeakPoint_AcidSac"]
+shape = SubResource("SphereShape3D_acid_sac")
+
+[node name="BodyCollider" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.80, 0)
+shape = SubResource("CapsuleShape3D_spitter_body")

@@ -1,0 +1,36 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/runner_s01.glb" id="1_mesh"]
+[ext_resource type="Script" path="res://scripts/entities/runner_s01_ai.gd" id="2_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_runner_body"]
+size = Vector3(0.62, 0.92, 1.35)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_runner_head"]
+radius = 0.17
+
+[node name="RunnerS01" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_script")
+specimen_id = "S-01"
+display_name = "Runner S-01"
+max_hp = 60.0
+weakpoint_multiplier = 2.0
+
+[node name="ModelRoot" type="Node3D" parent="."]
+
+[node name="Mesh" parent="ModelRoot" instance=ExtResource("1_mesh")]
+
+[node name="BodyCollider" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -0.05)
+shape = SubResource("BoxShape3D_runner_body")
+
+[node name="WeakPoint_Head" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.67, 0.56)
+collision_layer = 2
+collision_mask = 0
+metadata/hit_zone = "head"
+
+[node name="Shape" type="CollisionShape3D" parent="ModelRoot/WeakPoint_Head"]
+shape = SubResource("SphereShape3D_runner_head")

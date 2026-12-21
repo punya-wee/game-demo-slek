@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/dr_ellie_vr_left_arm.glb" id="1_arm"]
+
+[node name="DrEllieVRLeftArm" type="Node3D"]
+
+[node name="ModelRoot" type="Node3D" parent="."]
+
+[node name="Mesh" parent="ModelRoot" instance=ExtResource("1_arm")]
+
+[node name="WristHUDLight" type="OmniLight3D" parent="ModelRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.09, 0.02)
+light_color = Color(0.22, 0.92, 1, 1)
+light_energy = 0.35
+omni_range = 0.45

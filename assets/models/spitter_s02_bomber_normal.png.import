@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://naaid22hdw4p"
 path.s3tc="res://.godot/imported/spitter_s02_bomber_normal.png-3463c92a57ca01f1ff93ce1256baf0fd.s3tc.ctex"
+path.etc2="res://.godot/imported/spitter_s02_bomber_normal.png-3463c92a57ca01f1ff93ce1256baf0fd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/spitter_s02_bomber_normal.png"
-dest_files=["res://.godot/imported/spitter_s02_bomber_normal.png-3463c92a57ca01f1ff93ce1256baf0fd.s3tc.ctex"]
+dest_files=["res://.godot/imported/spitter_s02_bomber_normal.png-3463c92a57ca01f1ff93ce1256baf0fd.s3tc.ctex", "res://.godot/imported/spitter_s02_bomber_normal.png-3463c92a57ca01f1ff93ce1256baf0fd.etc2.ctex"]
 
 [params]
 

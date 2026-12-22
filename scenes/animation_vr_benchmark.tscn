@@ -1,0 +1,117 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/demo/animation_vr_benchmark.gd" id="1_bench"]
+
+[sub_resource type="Environment" id="Environment_bench"]
+background_mode = 1
+background_color = Color(0.07, 0.085, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.48, 0.56, 1)
+ambient_light_energy = 0.85
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.75
+glow_bloom = 0.22
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+size = Vector2(28, 28)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.13, 0.15, 0.18, 1)
+roughness = 0.84
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(28, 0.4, 28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_board"]
+size = Vector3(2.85, 1.05, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_board"]
+albedo_color = Color(0.05, 0.07, 0.11, 0.92)
+roughness = 0.35
+metallic = 0.2
+
+[sub_resource type="BoxMesh" id="BoxMesh_strip"]
+size = Vector3(8.5, 0.01, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_strip"]
+albedo_color = Color(0.24, 0.72, 0.92, 1)
+emission_enabled = true
+emission = Color(0.24, 0.72, 0.92, 1)
+emission_energy_multiplier = 0.65
+
+[node name="AnimationVRBenchmark" type="Node3D"]
+script = ExtResource("1_bench")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_bench")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848048, -0.340719, 0.40558, 0, 0.766044, 0.642788, -0.529919, -0.545115, 0.649642, 0, 6, 5)
+light_color = Color(0.94, 0.97, 1, 1)
+light_energy = 1.65
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 18.0
+
+[node name="RimLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866025, 0.25, -0.433013, 0, 0.866025, 0.5, 0.5, 0.433013, -0.75, 0, 4.5, -5)
+light_color = Color(0.36, 0.72, 0.90, 1)
+light_energy = 0.95
+
+[node name="FloorBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="FloorMesh" type="MeshInstance3D" parent="FloorBody"]
+mesh = SubResource("PlaneMesh_floor")
+surface_material_override/0 = SubResource("StandardMaterial3D_floor")
+
+[node name="FloorShape" type="CollisionShape3D" parent="FloorBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="StageLineFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 1.5)
+mesh = SubResource("BoxMesh_strip")
+surface_material_override/0 = SubResource("StandardMaterial3D_strip")
+
+[node name="StageLineBack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, -1.5)
+mesh = SubResource("BoxMesh_strip")
+surface_material_override/0 = SubResource("StandardMaterial3D_strip")
+
+[node name="StageRoot" type="Node3D" parent="."]
+
+[node name="OrbitRig" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="OrbitRig"]
+fov = 45.0
+near = 0.05
+far = 120.0
+
+[node name="XROrigin3D" type="XROrigin3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.6)
+
+[node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+fov = 84.0
+near = 0.03
+far = 120.0
+
+[node name="VRStatsBoard" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, -3.2)
+visible = false
+
+[node name="BoardBack" type="MeshInstance3D" parent="VRStatsBoard"]
+mesh = SubResource("BoxMesh_board")
+surface_material_override/0 = SubResource("StandardMaterial3D_board")
+
+[node name="StatsLabel3D" type="Label3D" parent="VRStatsBoard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.32, 0.36, 0.04)
+text = "SLEK VR BENCHMARK"
+font_size = 28
+outline_size = 6
+horizontal_alignment = 0
+vertical_alignment = 0
+modulate = Color(0.42, 0.96, 0.72, 1)

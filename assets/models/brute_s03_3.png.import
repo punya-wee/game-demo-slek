@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2kmwqxv8kk3n"
 path.s3tc="res://.godot/imported/brute_s03_3.png-561cdaa85826008d754aabf3cd96dd65.s3tc.ctex"
+path.etc2="res://.godot/imported/brute_s03_3.png-561cdaa85826008d754aabf3cd96dd65.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/brute_s03_3.png"
-dest_files=["res://.godot/imported/brute_s03_3.png-561cdaa85826008d754aabf3cd96dd65.s3tc.ctex"]
+dest_files=["res://.godot/imported/brute_s03_3.png-561cdaa85826008d754aabf3cd96dd65.s3tc.ctex", "res://.godot/imported/brute_s03_3.png-561cdaa85826008d754aabf3cd96dd65.etc2.ctex"]
 
 [params]
 

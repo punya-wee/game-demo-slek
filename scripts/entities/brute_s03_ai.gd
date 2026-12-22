@@ -24,9 +24,9 @@ enum State {
 	BOSS_DEATH,
 }
 
-@export var walk_speed: float = 0.90
-@export var enrage_speed: float = 1.60
-@export var slam_range: float = 1.48
+@export var walk_speed: float = 0.85
+@export var enrage_speed: float = 1.95
+@export var slam_range: float = 2.10
 @export var slam_damage: float = 50.0
 @export var slam_concussion_sec: float = 0.50
 @export var core_max_hp: float = 55.0
@@ -53,9 +53,16 @@ var _finisher_hits: int = 0
 var _death_knee_thud_done: bool = false
 var _death_pools_spawned: bool = false
 var _steam_timer: float = 0.0
+var _enrage_vfx_timer: float = 0.0
 var _core_light: OmniLight3D
 var _head_area: Area3D
+var _head_bone_idx: int = -1
 var _core_bone_idx: Dictionary = {}
+var _core_areas: Dictionary = {}
+var _core_orbs: Dictionary = {}
+var _core_orb_mats: Dictionary = {}
+var _head_vuln_ring: MeshInstance3D
+var _boss_status_lbl: Label3D
 var _chain_phys: BruteChainPhysics
 
 func _on_monster_ready() -> void:
@@ -67,9 +74,11 @@ func _on_monster_ready() -> void:
 	stun_resistance = 0.50 # Brute resists 50% of Bomber AoE stun
 	move_accel = 5.5
 	move_decel = 8.5
+	min_player_standoff = 1.95
 	_core_light = get_node_or_null("ModelRoot/MoltenCoreGlow") as OmniLight3D
 	_head_area = get_node_or_null("ModelRoot/WeakPoint_Head") as Area3D
 	_cache_core_bones()
+	_setup_core_glow_orbs()
 	_sync_core_visuals()
 	_chain_phys = BruteChainPhysics.new()
 	_chain_phys.setup(_skeleton, self)
@@ -77,11 +86,100 @@ func _on_monster_ready() -> void:
 
 func _cache_core_bones() -> void:
 	_core_bone_idx.clear()
+	_core_areas.clear()
+	_core_areas["core_center"] = get_node_or_null("ModelRoot/WeakPoint_CoreCenter") as Area3D
+	_core_areas["core_left"] = get_node_or_null("ModelRoot/WeakPoint_CoreLeft") as Area3D
+	_core_areas["core_right"] = get_node_or_null("ModelRoot/WeakPoint_CoreRight") as Area3D
 	if _skeleton == null:
 		return
 	_core_bone_idx["core_center"] = _skeleton.find_bone("CoreCenter")
 	_core_bone_idx["core_left"] = _skeleton.find_bone("CoreLeft")
 	_core_bone_idx["core_right"] = _skeleton.find_bone("CoreRight")
+	_head_bone_idx = _skeleton.find_bone("Head")
+
+func _setup_core_glow_orbs() -> void:
+	# Vivid molten-gold glowing weakpoint orbs synced to each core Area3D — visibly EXTINGUISH when shattered!
+	_core_orbs.clear()
+	_core_orb_mats.clear()
+	for k in _core_areas.keys():
+		var area: Area3D = _core_areas[k]
+		if area == null:
+			continue
+		var orb := MeshInstance3D.new()
+		orb.name = "LiveMoltenCoreOrb"
+		var sm := SphereMesh.new()
+		sm.radius = 0.145 if k == "core_center" else 0.118
+		sm.height = sm.radius * 2.0
+		sm.radial_segments = 12
+		sm.rings = 8
+		orb.mesh = sm
+		orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.72, 0.14)
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.56, 0.08)
+		mat.emission_energy_multiplier = 2.8
+		mat.roughness = 0.25
+		orb.material_override = mat
+		area.add_child(orb)
+		_core_orbs[k] = orb
+		_core_orb_mats[k] = mat
+
+	# Glowing target ring around Head that ONLY appears during 5.0s EXPOSED KNEE STAGGER!
+	if _head_area != null:
+		_head_vuln_ring = MeshInstance3D.new()
+		_head_vuln_ring.name = "ExposedHeadRing"
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.22
+		tm.outer_radius = 0.27
+		tm.rings = 16
+		tm.ring_segments = 8
+		_head_vuln_ring.mesh = tm
+		_head_vuln_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		_head_vuln_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rmat := StandardMaterial3D.new()
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.albedo_color = Color(1.0, 0.30, 0.16)
+		_head_vuln_ring.material_override = rmat
+		_head_vuln_ring.visible = false
+		_head_area.add_child(_head_vuln_ring)
+
+	# Crisp diegetic boss status tag overhead (shows remaining glowing cores / Enrage / Knee Finisher!)
+	var font := load("res://resources/thai_font.tres") as Font
+	_boss_status_lbl = Label3D.new()
+	_boss_status_lbl.name = "BossStatusTag"
+	_boss_status_lbl.font = font
+	_boss_status_lbl.shaded = false
+	_boss_status_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_boss_status_lbl.pixel_size = 0.0040
+	_boss_status_lbl.font_size = 26
+	_boss_status_lbl.outline_size = 6
+	_boss_status_lbl.modulate = Color(1.0, 0.82, 0.25)
+	_boss_status_lbl.position = Vector3(0.0, 2.68, 0.0)
+	add_child(_boss_status_lbl)
+	_refresh_boss_status_tag()
+
+func _refresh_boss_status_tag() -> void:
+	if _boss_status_lbl == null:
+		return
+	if is_defeated:
+		_boss_status_lbl.visible = false
+		return
+	_boss_status_lbl.visible = true
+	var rem := _count_active_cores()
+	if state == State.KNEE_STAGGER_ENTER or state == State.KNEE_STAGGER_LOOP:
+		var left_s := maxf(0.0, knee_stagger_window - _state_timer) if state == State.KNEE_STAGGER_LOOP else knee_stagger_window
+		_boss_status_lbl.text = "คุกเข่า! ยิงหัวปิดฉาก (%d/%d) | %.1fs" % [_finisher_hits, finisher_headshots_needed, left_s]
+		_boss_status_lbl.modulate = Color(1.0, 0.30, 0.16)
+		_boss_status_lbl.position.y = 2.05
+	elif is_enraged:
+		_boss_status_lbl.text = "BRUTE S-03 [คลั่ง!] | จุดอ่อนเหลือ: %d" % rem
+		_boss_status_lbl.modulate = Color(1.0, 0.38, 0.12)
+		_boss_status_lbl.position.y = 2.68
+	else:
+		_boss_status_lbl.text = "BRUTE S-03 | จุดอ่อนอก: %d / 3" % rem
+		_boss_status_lbl.modulate = Color(1.0, 0.84, 0.28)
+		_boss_status_lbl.position.y = 2.68
 
 func _sync_core_visuals() -> void:
 	var active_count := 0
@@ -92,25 +190,68 @@ func _sync_core_visuals() -> void:
 		if _skeleton != null and _core_bone_idx.has(k):
 			var bi: int = _core_bone_idx[k]
 			if bi >= 0:
-				_skeleton.set_bone_pose_scale(bi, Vector3.ONE if alive else Vector3(0.04, 0.04, 0.04))
-		var area_name := "WeakPoint_CoreCenter" if k == "core_center" else ("WeakPoint_CoreLeft" if k == "core_left" else "WeakPoint_CoreRight")
-		var area := get_node_or_null("ModelRoot/" + area_name) as Area3D
+				_skeleton.set_bone_pose_scale(bi, Vector3.ONE if alive else Vector3(0.01, 0.01, 0.01))
+		var area: Area3D = _core_areas.get(k, null)
 		if area != null:
 			area.monitoring = alive
 			area.monitorable = alive
+			area.set_deferred("collision_layer", 2 if alive else 0)
+			area.collision_layer = 2 if alive else 0
+		var orb: MeshInstance3D = _core_orbs.get(k, null)
+		if orb != null:
+			orb.visible = alive
 
 	if _core_light != null:
-		_core_light.light_energy = 0.0 if active_count == 0 else (1.25 if active_count == 1 else 2.2)
+		_core_light.light_energy = 0.0 if active_count == 0 else (1.1 if active_count == 1 else (1.9 if active_count == 2 else 2.6))
+		_core_light.light_color = Color(1.0, 0.22, 0.05) if is_enraged else Color(1.0, 0.56, 0.12)
+	_refresh_boss_status_tag()
+
+func _sync_weakpoint_positions_to_skeleton(delta: float) -> void:
+	if _skeleton == null:
+		return
+	var fwd := global_transform.basis.z.normalized()
+	var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * (0.018 if is_enraged else 0.008))
+	for k in _core_areas.keys():
+		var area: Area3D = _core_areas[k]
+		var bi: int = _core_bone_idx.get(k, -1)
+		if area != null and bi >= 0:
+			var bone_world := _skeleton.to_global(_skeleton.get_bone_global_pose(bi).origin)
+			area.global_position = bone_world + fwd * 0.12
+		if _core_orb_mats.has(k) and cores_active.get(k, false):
+			var mat: StandardMaterial3D = _core_orb_mats[k]
+			if is_enraged:
+				mat.albedo_color = Color(1.0, 0.32, 0.08)
+				mat.emission = Color(1.0, 0.22, 0.04)
+				mat.emission_energy_multiplier = 2.6 + pulse * 2.2
+			else:
+				mat.albedo_color = Color(1.0, 0.76, 0.16)
+				mat.emission = Color(1.0, 0.56, 0.10)
+				mat.emission_energy_multiplier = 2.0 + pulse * 1.1
+	if _head_area != null and _head_bone_idx >= 0:
+		var head_world := _skeleton.to_global(_skeleton.get_bone_global_pose(_head_bone_idx).origin)
+		_head_area.global_position = head_world + fwd * 0.12
+	if _head_vuln_ring != null:
+		_head_vuln_ring.visible = (state == State.KNEE_STAGGER_ENTER or state == State.KNEE_STAGGER_LOOP)
+		if _head_vuln_ring.visible:
+			_head_vuln_ring.scale = Vector3.ONE * (0.94 + pulse * 0.16)
+	# Angry molten steam puffs while enraged so speed-boost & rage state are unmistakably visible!
+	if is_enraged and not is_defeated and vr_lod_tier == 0:
+		_enrage_vfx_timer += delta
+		if _enrage_vfx_timer >= 0.28 and _model_root != null:
+			_enrage_vfx_timer = 0.0
+			var side := -0.35 if randf() < 0.5 else 0.35
+			SlekMonsterVFX.spawn_fume_puff(_model_root, Vector3(side, 1.95, 0.25), Color(1.0, 0.34, 0.08), 0.52)
 
 func _physics_process(delta: float) -> void:
 	if _slam_cooldown > 0.0:
 		_slam_cooldown = maxf(0.0, _slam_cooldown - delta)
 
-	# Keep shattered cores hidden even while animations play on other bones
+	# Keep shattered cores hidden & live weakpoint hitboxes/orbs locked onto skeleton bones every frame!
 	_enforce_broken_core_scales()
-	# Step real Verlet + Gravity + Floor-Drag + Body-Repulsion physics for Brute's 5 solid iron chain bones!
+	_sync_weakpoint_positions_to_skeleton(delta)
+	# Step VR-optimized Verlet + Gravity + Floor-Drag + Solid Hand/Body Collision physics for Brute's 10 iron chain bones!
 	if _chain_phys != null:
-		_chain_phys.step(delta)
+		_chain_phys.step(delta, vr_lod_tier)
 
 	if state == State.BOSS_DEATH:
 		_state_timer += delta
@@ -124,6 +265,9 @@ func _physics_process(delta: float) -> void:
 			_play_sfx("heavy_slam", -3.0, 0.58)
 			_register_pool(SlekMonsterVFX.spawn_blood_pool(self, Vector3(0.0, 0.010, 1.55), Color(0.24, 0.025, 0.025), 0.78, 1.6, 0.04))
 			_register_pool(SlekMonsterVFX.spawn_blood_pool(self, Vector3(0.0, 0.010, 0.95), Color(0.30, 0.045, 0.025), 0.92, 1.8, 0.07))
+		# Put chain solver to sleep once dead body & chain have fully settled on floor
+		if _state_timer >= 3.4 and _chain_phys != null:
+			_chain_phys.set_sleeping(true)
 		return
 
 	if _stun_timer > 0.0 and state != State.KNEE_STAGGER_LOOP and state != State.KNEE_STAGGER_ENTER:
@@ -144,7 +288,7 @@ func _physics_process(delta: float) -> void:
 				var crack_fx := SlekMonsterVFX.spawn_ground_fracture_impact(self, impact_pos)
 				_register_pool(crack_fx)
 				_play_sfx("heavy_slam", -2.0, 0.85)
-				if ai_active and global_position.distance_to(_get_player_flat_pos()) <= slam_range + 0.55:
+				if ai_active and global_position.distance_to(_get_player_flat_pos()) <= maxf(slam_range, min_player_standoff) + 0.55:
 					# Approved Comment #2: 50 HP damage + 0.5s MILD VR Concussion (gentle haptics, no strong shake!)
 					player_attacked.emit(slam_damage, "mild_vr_concussion", slam_concussion_sec)
 			if _state_timer >= 1.30:
@@ -166,6 +310,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 		State.KNEE_STAGGER_LOOP:
+			_refresh_boss_status_tag()
 			_steam_timer += delta
 			if _steam_timer >= 0.40 and _model_root != null:
 				_steam_timer = 0.0
@@ -201,12 +346,25 @@ func _physics_process(delta: float) -> void:
 
 		State.HEAVY_STOMP_WALK, State.ENRAGE_CHARGE:
 			_face_target(delta, 4.2 if not is_enraged else 6.0)
-			if dist <= slam_range and _slam_cooldown <= 0.0:
+			var effective_stop := maxf(min_player_standoff, slam_range - 0.15)
+			if dist <= maxf(slam_range, effective_stop + 0.12) and _slam_cooldown <= 0.0:
 				_enter_state(State.OVERHEAD_SLAM)
 				return
-			var spd := enrage_speed if state == State.ENRAGE_CHARGE else walk_speed
-			var move_dir := to_target.normalized() if dist > 0.01 else global_transform.basis.z
-			_apply_grounded_physics(move_dir * spd, delta)
+			if dist <= effective_stop + 0.10:
+				# Hold menacing ground outside standoff ring during slam cooldown — ZERO orbiting or clipping!
+				play_clip("idle", 0.16)
+				_apply_grounded_physics(Vector3.ZERO, delta)
+			else:
+				var is_charge := (state == State.ENRAGE_CHARGE)
+				play_clip("enrage_charge" if is_charge else "heavy_stomp_walk", 0.14, 1.38 if is_charge else 1.0)
+				var spd := enrage_speed if is_charge else walk_speed
+				var move_dir := to_target.normalized() if dist > 0.01 else global_transform.basis.z
+				var smart_dir := _compute_smart_move_dir(move_dir, delta, 2.65, 0.82)
+				var sep := _compute_crowd_separation(1.35) * 0.25
+				var dir_final := (smart_dir + sep)
+				dir_final.y = 0.0
+				dir_final = dir_final.normalized() if dir_final.length_squared() > 0.001 else smart_dir
+				_apply_grounded_physics(dir_final * spd, delta)
 
 func _enforce_broken_core_scales() -> void:
 	if _skeleton == null:
@@ -227,6 +385,8 @@ func _enter_state(new_state: State) -> void:
 		else:
 			_head_area.position = Vector3(0.0, 2.00, 0.36)
 
+	if _chain_phys != null:
+		_chain_phys.set_sleeping(false)
 	match state:
 		State.IDLE:
 			_set_state_label("IDLE")
@@ -241,12 +401,14 @@ func _enter_state(new_state: State) -> void:
 			_play_sfx("monster_roar", -6.0, 0.72)
 		State.CORE_ENRAGE_ROAR:
 			is_enraged = true
-			_set_state_label("CORE HIT! ENRAGE ROAR (0.70s)")
-			play_clip("core_enrage_roar", 0.08, 1.0, true)
-			_play_sfx("monster_roar", -3.0, 0.62)
+			_sync_core_visuals()
+			_set_state_label("CORE HIT! ENRAGED -> FAST CHARGE (%.2f m/s)!" % enrage_speed)
+			play_clip("core_enrage_roar", 0.08, 1.15, true)
+			_play_sfx("monster_roar", -2.0, 0.60)
+			SlekMonsterVFX.spawn_core_burst(self, global_position + Vector3(0.0, 1.65, 0.45))
 		State.ENRAGE_CHARGE:
-			_set_state_label("ENRAGE CHARGE (1.60 m/s)")
-			play_clip("enrage_charge", 0.12)
+			_set_state_label("ENRAGE CHARGE (%.2f m/s)" % enrage_speed)
+			play_clip("enrage_charge", 0.12, 1.38)
 		State.KNEE_STAGGER_ENTER:
 			_finisher_hits = 0
 			_set_state_label("ALL CORES BROKEN! DROPPING TO KNEES...")
@@ -261,6 +423,8 @@ func _enter_state(new_state: State) -> void:
 			_play_sfx("monster_roar", -4.0, 0.68)
 		State.BOSS_DEATH:
 			is_defeated = true
+			_set_combat_colliders_enabled(false)
+			_refresh_boss_status_tag()
 			_death_knee_thud_done = false
 			_death_pools_spawned = false
 			_set_state_label("BOSS DEATH (SWAY -> KNEES BUCKLE -> CRASH!)")
@@ -290,6 +454,7 @@ func take_hit(amount: float, hit_zone: String = "body", hit_pos: Vector3 = Vecto
 		_play_sfx("flesh_hit", -4.0, 0.90 + float(_finisher_hits) * 0.12)
 		damaged.emit(fin_dmg, true, hp)
 		_set_state_label("KNEE STAGGER — HEADSHOT %d / %d!" % [_finisher_hits, finisher_headshots_needed])
+		_refresh_boss_status_tag()
 		if _finisher_hits >= finisher_headshots_needed:
 			hp = 0.0
 			_enter_state(State.BOSS_DEATH)

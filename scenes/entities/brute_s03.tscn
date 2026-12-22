@@ -4,21 +4,21 @@
 [ext_resource type="Script" path="res://scripts/entities/brute_s03_ai.gd" id="2_script"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_brute_body"]
-radius = 0.62
-height = 2.85
+radius = 0.78
+height = 2.65
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_core_center"]
-radius = 0.20
+radius = 0.25
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_core_side"]
-radius = 0.17
+radius = 0.22
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_brute_head"]
-radius = 0.25
+radius = 0.28
 
 [node name="BruteS03" type="CharacterBody3D"]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 19
 script = ExtResource("2_script")
 specimen_id = "S-03"
 display_name = "Brute S-03"
@@ -36,7 +36,7 @@ light_energy = 2.2
 omni_range = 3.8
 
 [node name="WeakPoint_Head" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.165, 0.405)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.12, 0.50)
 collision_layer = 2
 collision_mask = 0
 metadata/hit_zone = "head"
@@ -45,7 +45,7 @@ metadata/hit_zone = "head"
 shape = SubResource("SphereShape3D_brute_head")
 
 [node name="WeakPoint_CoreCenter" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0.34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0.54)
 collision_layer = 2
 collision_mask = 0
 metadata/hit_zone = "core_center"
@@ -54,7 +54,7 @@ metadata/hit_zone = "core_center"
 shape = SubResource("SphereShape3D_core_center")
 
 [node name="WeakPoint_CoreRight" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 1.72, 0.32)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 1.72, 0.50)
 collision_layer = 2
 collision_mask = 0
 metadata/hit_zone = "core_right"
@@ -63,7 +63,7 @@ metadata/hit_zone = "core_right"
 shape = SubResource("SphereShape3D_core_side")
 
 [node name="WeakPoint_CoreLeft" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19, 1.72, 0.32)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 1.72, 0.50)
 collision_layer = 2
 collision_mask = 0
 metadata/hit_zone = "core_left"
@@ -72,5 +72,5 @@ metadata/hit_zone = "core_left"
 shape = SubResource("SphereShape3D_core_side")
 
 [node name="BodyCollider" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.325, 0)
 shape = SubResource("CapsuleShape3D_brute_body")

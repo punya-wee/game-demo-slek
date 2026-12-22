@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://n73x2ey4f7p2"
 path.s3tc="res://.godot/imported/dr_ellie_vr_left_arm_1.png-d71a16e280bde2a0fd9fc851beeee5ef.s3tc.ctex"
+path.etc2="res://.godot/imported/dr_ellie_vr_left_arm_1.png-d71a16e280bde2a0fd9fc851beeee5ef.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/dr_ellie_vr_left_arm_1.png"
-dest_files=["res://.godot/imported/dr_ellie_vr_left_arm_1.png-d71a16e280bde2a0fd9fc851beeee5ef.s3tc.ctex"]
+dest_files=["res://.godot/imported/dr_ellie_vr_left_arm_1.png-d71a16e280bde2a0fd9fc851beeee5ef.s3tc.ctex", "res://.godot/imported/dr_ellie_vr_left_arm_1.png-d71a16e280bde2a0fd9fc851beeee5ef.etc2.ctex"]
 
 [params]
 

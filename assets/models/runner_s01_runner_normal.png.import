@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3n2y6qge5412"
 path.s3tc="res://.godot/imported/runner_s01_runner_normal.png-a70a890e2f9b87aa5440b83fa83f4159.s3tc.ctex"
+path.etc2="res://.godot/imported/runner_s01_runner_normal.png-a70a890e2f9b87aa5440b83fa83f4159.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/runner_s01_runner_normal.png"
-dest_files=["res://.godot/imported/runner_s01_runner_normal.png-a70a890e2f9b87aa5440b83fa83f4159.s3tc.ctex"]
+dest_files=["res://.godot/imported/runner_s01_runner_normal.png-a70a890e2f9b87aa5440b83fa83f4159.s3tc.ctex", "res://.godot/imported/runner_s01_runner_normal.png-a70a890e2f9b87aa5440b83fa83f4159.etc2.ctex"]
 
 [params]
 

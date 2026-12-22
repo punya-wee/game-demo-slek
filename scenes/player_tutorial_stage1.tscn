@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://chkvrcitrm4h0"]
+
+[ext_resource type="Script" uid="uid://ca0vycw6fpenx" path="res://scripts/demo/armory_b3_tutorial.gd" id="1_tut"]
+
+[node name="PlayerTutorialStage1" type="Node3D" unique_id=705920187]
+script = ExtResource("1_tut")
+player_tutorial_mode = true

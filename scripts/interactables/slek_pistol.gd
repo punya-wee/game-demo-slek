@@ -8,6 +8,8 @@ signal fired(ammo_left: int)
 signal reloaded(ammo_left: int)
 signal holstered_changed(is_holstered: bool)
 
+const PISTOL_MODEL_GLB := preload("res://assets/models/weapon_m9_pistol.glb")
+
 var sfx: Node
 var holster_node: Node3D
 var target_range: Node3D
@@ -64,60 +66,22 @@ func _build_pistol_mesh() -> void:
 	grip_col.rotation_degrees = Vector3(14.0, 0.0, 0.0)
 	add_child(grip_col)
 
-	var frame_mat := StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.18, 0.20, 0.25)
-	frame_mat.roughness = 0.55
-	frame_mat.metallic = 0.35
-
-	var slide_mat := StandardMaterial3D.new()
-	slide_mat.albedo_color = Color(0.32, 0.36, 0.42)
-	slide_mat.roughness = 0.40
-	slide_mat.metallic = 0.55
-
-	var orange_mat := StandardMaterial3D.new()
-	orange_mat.albedo_color = Color(1.0, 0.48, 0.14)
-	orange_mat.emission_enabled = true
-	orange_mat.emission = Color(1.0, 0.48, 0.14)
-	orange_mat.emission_energy_multiplier = 1.4
-
-	var grip := MeshInstance3D.new()
-	var gm := BoxMesh.new()
-	gm.size = Vector3(0.034, 0.115, 0.048)
-	grip.mesh = gm
-	grip.position = Vector3(0.0, -0.045, 0.018)
-	grip.rotation_degrees = Vector3(14.0, 0.0, 0.0)
-	grip.material_override = frame_mat
-	add_child(grip)
-
-	var frame := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.036, 0.028, 0.21)
-	frame.mesh = fm
-	frame.position = Vector3(0.0, 0.015, -0.055)
-	frame.material_override = frame_mat
-	add_child(frame)
-
+	# Mount custom Ares Station M9-ARES 3D Pistol .glb inside recoil pivot
 	_slide_mesh = MeshInstance3D.new()
-	var sm := BoxMesh.new()
-	sm.size = Vector3(0.038, 0.036, 0.22)
-	_slide_mesh.mesh = sm
-	_slide_mesh.position = Vector3(0.0, 0.044, -0.056)
-	_slide_mesh.material_override = slide_mat
+	_slide_mesh.name = "PistolVisualPivot"
+	_slide_mesh.position = Vector3(0.0, 0.0, -0.056)
 	add_child(_slide_mesh)
 
-	var front_sight := MeshInstance3D.new()
-	var fsm := BoxMesh.new()
-	fsm.size = Vector3(0.008, 0.010, 0.012)
-	front_sight.mesh = fsm
-	front_sight.position = Vector3(0.0, 0.022, -0.095)
-	front_sight.material_override = orange_mat
-	_slide_mesh.add_child(front_sight)
+	var model_glb := PISTOL_MODEL_GLB.instantiate() as Node3D
+	model_glb.position = Vector3(0.0, 0.0, 0.056)
+	_slide_mesh.add_child(model_glb)
 
 	var screen_bg := MeshInstance3D.new()
 	var sbm := QuadMesh.new()
-	sbm.size = Vector2(0.036, 0.024)
+	sbm.size = Vector2(0.034, 0.023)
 	screen_bg.mesh = sbm
-	screen_bg.position = Vector3(0.0, 0.002, 0.112)
+	screen_bg.position = Vector3(0.0, 0.044, 0.120)
+	screen_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sbg_mat := StandardMaterial3D.new()
 	sbg_mat.albedo_color = Color(0.03, 0.10, 0.14)
 	sbg_mat.emission_enabled = true
@@ -129,34 +93,24 @@ func _build_pistol_mesh() -> void:
 	_ammo_label = Label3D.new()
 	_ammo_label.font = font
 	_ammo_label.font_size = 22
-	_ammo_label.pixel_size = 0.00055
-	_ammo_label.position = Vector3(0.0, 0.002, 0.114)
+	_ammo_label.pixel_size = 0.00052
+	_ammo_label.position = Vector3(0.0, 0.044, 0.122)
 	_ammo_label.modulate = Color(0.25, 1.0, 0.68)
 	_ammo_label.outline_size = 3
 	_slide_mesh.add_child(_ammo_label)
 
 	_mag_visual = MeshInstance3D.new()
-	var mm := BoxMesh.new()
-	mm.size = Vector3(0.028, 0.095, 0.038)
-	_mag_visual.mesh = mm
-	_mag_visual.position = Vector3(0.0, -0.072, 0.026)
-	_mag_visual.rotation_degrees = Vector3(14.0, 0.0, 0.0)
-	var mag_mat := StandardMaterial3D.new()
-	mag_mat.albedo_color = Color(0.14, 0.56, 0.72)
-	mag_mat.emission_enabled = true
-	mag_mat.emission = Color(0.14, 0.72, 0.90)
-	mag_mat.emission_energy_multiplier = 0.55
-	_mag_visual.material_override = mag_mat
+	_mag_visual.visible = true
 	add_child(_mag_visual)
 
 	_magwell_marker = Marker3D.new()
 	_magwell_marker.name = "MagwellMarker"
-	_magwell_marker.position = Vector3(0.0, -0.098, 0.032)
+	_magwell_marker.position = Vector3(0.0, -0.105, 0.004)
 	add_child(_magwell_marker)
 
 	_muzzle_marker = Marker3D.new()
 	_muzzle_marker.name = "MuzzleMarker"
-	_muzzle_marker.position = Vector3(0.0, 0.042, -0.175)
+	_muzzle_marker.position = Vector3(0.0, 0.044, -0.188)
 	add_child(_muzzle_marker)
 
 	_muzzle_flash = MeshInstance3D.new()

@@ -1,47 +1,36 @@
-[gd_resource type="OpenXRActionMap" format=3]
+[gd_resource type="OpenXRActionMap" format=3 uid="uid://cxjcm6fg5sups"]
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_pose"]
-action_name = "pose"
 localized_name = "Pose"
 action_type = 3
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_aim_pose"]
-action_name = "aim_pose"
 localized_name = "Aim Pose"
 action_type = 3
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_trigger"]
-action_name = "trigger"
 localized_name = "Trigger"
-action_type = 1
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_grip"]
-action_name = "grip"
 localized_name = "Grip"
-action_type = 1
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_primary"]
-action_name = "primary"
 localized_name = "Primary Thumbstick"
 action_type = 2
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_ax_button"]
-action_name = "ax_button"
 localized_name = "A/X Button"
 action_type = 0
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_by_button"]
-action_name = "by_button"
 localized_name = "B/Y Button"
 action_type = 0
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_haptic"]
-action_name = "haptic"
 localized_name = "Haptic"
 action_type = 4
 
 [sub_resource type="OpenXRActionSet" id="OpenXRActionSet_slek"]
-action_set_name = "slek_actions"
 localized_name = "Slek VR Actions"
 actions = [SubResource("OpenXRAction_pose"), SubResource("OpenXRAction_aim_pose"), SubResource("OpenXRAction_trigger"), SubResource("OpenXRAction_grip"), SubResource("OpenXRAction_primary"), SubResource("OpenXRAction_ax_button"), SubResource("OpenXRAction_by_button"), SubResource("OpenXRAction_haptic")]
 

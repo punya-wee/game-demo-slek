@@ -32,6 +32,8 @@ func _build_lighting_and_sky() -> void:
 	main_light.light_color = Color(0.96, 0.97, 1.0)
 	main_light.light_energy = 1.15
 	main_light.shadow_enabled = true
+	main_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	main_light.directional_shadow_max_distance = 16.0
 	add_child(main_light)
 
 	# Warm rim fill light over workbench so finger joints & silhouettes read sharply

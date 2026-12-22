@@ -671,31 +671,46 @@ const runnerRig = {
       },
     },
     {
-      name: 'sprint', duration: 0.44, fps: 30,
+      name: 'sprint', duration: 0.48, fps: 30, airborne: true, groundStick: false,
       eval(tn, _ts, p) {
+        // TRUE QUADRUPED PREDATOR BOUNDING GALLOP (Xenomorph / Cheetah rotary gallop!):
+        // Spine coils & extends powerfully, front pair reaches & pulls with slight lead/lag,
+        // hind pair drives explosively underneath, tail counter-whips vertically, head locks onto prey!
         const a = tn * Math.PI * 2;
         const sa = Math.sin(a), ca = Math.cos(a);
-        const saR = Math.sin(a + Math.PI), caR = Math.cos(a + Math.PI);
-        p.Pelvis    = { t: [0, 0.03 * Math.abs(sa), 0], r: [sa * 9.0, ca * 4.0, ca * 3.0] };
-        p.Spine     = { r: [-sa * 12.0 + 3.0, -ca * 5.0, 0] };
-        p.Chest     = { r: [-sa * 8.0, ca * 4.0, 0] };
-        p.Head      = { r: [sa * 7.0 - 5.0, -ca * 4.0, 0] };
-        p.Jaw       = { r: [15.0 + sa * 5.0, 0, 0] };
-        p.Arm_L     = { r: [sa * 36.0 - 6.0, 0,  10] }; // +rz OUTWARD (clears ribcage & hind legs!)
-        p.Forearm_L = { r: [Math.max(0, -ca) * 24.0 - 10.0, 0, 0] };
-        p.Hand_L    = { r: [ca * 14.0, 0, 0] };
-        p.Arm_R     = { r: [saR * 36.0 - 6.0, 0, -10] }; // -rz OUTWARD!
-        p.Forearm_R = { r: [Math.max(0, -caR) * 24.0 - 10.0, 0, 0] };
-        p.Hand_R    = { r: [caR * 14.0, 0, 0] };
-        p.Thigh_L   = { r: [saR * 34.0 + 4.0, 0,  6] };
-        p.Shin_L    = { r: [-Math.max(0, saR) * 26.0, 0, 0] };
-        p.Foot_L    = { r: [caR * 16.0, 0, 0] };
-        p.Thigh_R   = { r: [sa * 34.0 + 4.0, 0, -6] };
-        p.Shin_R    = { r: [-Math.max(0, sa) * 26.0, 0, 0] };
-        p.Foot_R    = { r: [ca * 16.0, 0, 0] };
-        p.Tail1     = { r: [-8 + sa * 6, ca * 16, 0] };
-        p.Tail2     = { r: [-5 + ca * 6, -sa * 20, 0] };
-        p.Tail3     = { r: [0, -ca * 24, 0] };
+        const fL = Math.sin(a),        fLc = Math.cos(a);
+        const fR = Math.sin(a - 0.52), fRc = Math.cos(a - 0.52); // Rotary gallop lead/lag
+        const hL = Math.sin(a + 2.75), hLc = Math.cos(a + 2.75);
+        const hR = Math.sin(a + 2.25), hRc = Math.cos(a + 2.25);
+        const airLift = Math.max(0, -ca) * 0.085;
+
+        p.Pelvis    = { t: [0, airLift, ca * 0.04], r: [-sa * 13.0, ca * 3.5, ca * 2.5] };
+        p.Spine     = { r: [sa * 16.0 + 3.0, -ca * 4.0, 0] };
+        p.Chest     = { r: [sa * 10.0 - 2.0, ca * 3.5, 0] };
+        p.Neck      = { r: [-sa * 8.0, 0, 0] };
+        p.Head      = { r: [-sa * 9.0 - 5.0, -ca * 3.0, 0] }; // Locked level staring dead at prey!
+        p.Jaw       = { r: [16.0 + Math.max(0, sa) * 10.0, 0, 0] };
+
+        // Forelimbs: reach far forward (-rx) -> claw-pull powerfully back (+rx) with elbow flex!
+        p.Arm_L     = { r: [-fL * 40.0 - 6.0, 4.0,  11] };
+        p.Forearm_L = { r: [Math.max(0, fLc) * 28.0 - 16.0, 0, 0] };
+        p.Hand_L    = { r: [-fLc * 18.0 + 6.0, 0, 0] };
+        p.Arm_R     = { r: [-fR * 40.0 - 6.0, -4.0, -11] };
+        p.Forearm_R = { r: [Math.max(0, fRc) * 28.0 - 16.0, 0, 0] };
+        p.Hand_R    = { r: [-fRc * 18.0 + 6.0, 0, 0] };
+
+        // Hindlimbs: tuck deep under belly (-rx) -> kick explosively backward (+rx)!
+        p.Thigh_L   = { r: [-hL * 38.0 + 4.0, 0,  7] };
+        p.Shin_L    = { r: [Math.max(0, hLc) * 26.0 - Math.max(0, -hL) * 14.0, 0, 0] };
+        p.Foot_L    = { r: [hL * 20.0, 0, 0] };
+        p.Thigh_R   = { r: [-hR * 38.0 + 4.0, 0, -7] };
+        p.Shin_R    = { r: [Math.max(0, hRc) * 26.0 - Math.max(0, -hR) * 14.0, 0, 0] };
+        p.Foot_R    = { r: [hR * 20.0, 0, 0] };
+
+        // Counter-balancing vertical + sinuous predator tail whip!
+        p.Tail1     = { r: [sa * 14.0 - 6.0, ca * 14.0, 0] };
+        p.Tail2     = { r: [Math.sin(a - 0.75) * 16.0 - 4.0, -sa * 18.0, 0] };
+        p.Tail3     = { r: [Math.sin(a - 1.50) * 18.0, -ca * 22.0, 0] };
       },
     },
     {
@@ -869,32 +884,33 @@ const spitterRig = {
       },
     },
     {
-      name: 'waddle_walk', duration: 1.25, fps: 30,
+      name: 'waddle_walk', duration: 1.30, fps: 30, airborne: true, groundStick: false,
       eval(tn, _ts, p) {
         const a = tn * Math.PI * 2;
         const sa = Math.sin(a), ca = Math.cos(a);
-        const bob = Math.abs(sa) * 0.036;
-        // Heavy clumsy shoulder-swaying waddle with wide outward arms (+rz Left / -rz Right) — ZERO thigh clipping!
-        p.Pelvis    = { t: [ca * 0.045, bob, 0], r: [3.5, sa * 6.0, ca * 7.0] };
-        p.Spine     = { r: [4.0, -sa * 4.5, ca * 6.5] };
-        p.Chest     = { r: [2.5, -sa * 8.0, ca * 9.0] };
-        p.AcidSac   = { s: [1.02 + Math.abs(ca) * 0.05, 1.0 - Math.abs(ca) * 0.025, 1.03 + Math.abs(sa) * 0.04], r: [0, 0, -ca * 5.0] };
-        p.Head      = { r: [-4.5, sa * 5.5, -ca * 6.0] };
-        p.Arm_L     = { r: [-sa * 18.0 - 10.0, 0,  22.0 + Math.max(0, ca) * 10.0] };
-        p.Forearm_L = { r: [-18.0 - Math.max(0, -sa) * 12.0, 0,  8.0] };
-        p.Hand_L    = { r: [8.0, 0, 0] };
-        p.Arm_R     = { r: [ sa * 18.0 - 10.0, 0, -22.0 - Math.max(0, -ca) * 10.0] };
-        p.Forearm_R = { r: [-18.0 - Math.max(0,  sa) * 12.0, 0, -8.0] };
-        p.Hand_R    = { r: [8.0, 0, 0] };
-        // Natural alternating leg gait (strictly separated +rz Left / -rz Right)
-        p.Thigh_L   = { r: [ sa * 22.0, 0,  4.0] };
-        p.Shin_L    = { r: [Math.max(0, sa) * 20.0, 0, 0] };
-        p.Foot_L    = { r: [-sa * 10.0, 0, 0] };
-        p.Thigh_R   = { r: [-sa * 22.0, 0, -4.0] };
-        p.Shin_R    = { r: [Math.max(0, -sa) * 20.0, 0, 0] };
-        p.Foot_R    = { r: [ sa * 10.0, 0, 0] };
-        p.Tail1     = { r: [0, -ca * 14.0, 0] };
-        p.Tail2     = { r: [0, -sa * 16.0, 0] };
+        const bob = Math.abs(sa) * 0.042;
+        // Heavy grotesque weight-shifting lumber with bent elbows & proper swing-phase knee bend!
+        p.Pelvis    = { t: [ca * 0.055, bob - 0.015, 0], r: [5.0, sa * 7.0, ca * 8.0] };
+        p.Spine     = { r: [5.5, -sa * 5.0, ca * 7.5] };
+        p.Chest     = { r: [4.0, -sa * 9.0, ca * 9.5] };
+        p.AcidSac   = { s: [1.02 + Math.abs(ca) * 0.06, 1.0 - Math.abs(ca) * 0.03, 1.04 + Math.abs(sa) * 0.05], r: [0, 0, -Math.cos(a - 0.4) * 6.0] };
+        p.Head      = { r: [-6.0, sa * 6.0, -ca * 7.0] };
+        // Heavy hunched bent-elbow arm swing clearing AcidSac & thighs!
+        p.Arm_L     = { r: [-sa * 22.0 - 16.0, -6,  18.0 + Math.max(0, ca) * 8.0] };
+        p.Forearm_L = { r: [-34.0 - Math.max(0, -sa) * 14.0, 0,  6.0] };
+        p.Hand_L    = { r: [10.0, 0, 0] };
+        p.Arm_R     = { r: [ sa * 22.0 - 16.0,  6, -18.0 - Math.max(0, -ca) * 8.0] };
+        p.Forearm_R = { r: [-34.0 - Math.max(0,  sa) * 14.0, 0, -6.0] };
+        p.Hand_R    = { r: [10.0, 0, 0] };
+        // Proper biomechanical stride: knee bends cleanly on forward swing (ca phase) and stamps firmly on stance!
+        p.Thigh_L   = { r: [ sa * 24.0, 0,  4.0] };
+        p.Shin_L    = { r: [-Math.max(0, -ca) * 20.0 + Math.max(0, sa) * 14.0, 0, 0] };
+        p.Foot_L    = { r: [-sa * 12.0, 0, 0] };
+        p.Thigh_R   = { r: [-sa * 24.0, 0, -4.0] };
+        p.Shin_R    = { r: [-Math.max(0,  ca) * 20.0 + Math.max(0, -sa) * 14.0, 0, 0] };
+        p.Foot_R    = { r: [ sa * 12.0, 0, 0] };
+        p.Tail1     = { r: [0, -ca * 16.0, 0] };
+        p.Tail2     = { r: [0, -sa * 18.0, 0] };
       },
     },
     {
@@ -1066,27 +1082,26 @@ const bruteRig = {
       },
     },
     {
-      name: 'heavy_stomp_walk', duration: 1.35, fps: 30,
+      name: 'heavy_stomp_walk', duration: 1.35, fps: 30, airborne: true, groundStick: false,
       eval(tn, _ts, p) {
         const a = tn * Math.PI * 2;
         const sa = Math.sin(a), ca = Math.cos(a);
         const stomp = Math.abs(sa);
-        p.Pelvis    = { t: [ca * 0.045, stomp * 0.045, 0], r: [4.0, sa * 6.0, ca * 4.5] };
-        p.Spine     = { r: [4.5, -sa * 7.5, ca * 3.0] };
-        p.Chest     = { r: [3.0, -sa * 10.0, ca * 3.0] };
-        p.Head      = { r: [-4.5, sa * 7.0, 0] };
-        // Colossal Arm_R (-X) flared OUTWARD (-18° to -24° rz) — ZERO leg/thigh clipping!
-        p.Arm_R     = { r: [sa * 22.0 - 6.0, 0, -18.0 - Math.max(0, -ca) * 7.0] };
-        p.Forearm_R = { r: [-14.0 + ca * 10.0, 0, -6.0] };
-        // Left Hooked Arm_L (+X) flared OUTWARD (+18° to +24° rz) — ZERO leg/thigh clipping!
-        p.Arm_L     = { r: [-sa * 20.0 - 8.0, 0,  18.0 + Math.max(0, ca) * 7.0] };
-        p.Forearm_L = { r: [-16.0 - ca * 10.0, 0,  6.0] };
-        p.Thigh_L   = { r: [ sa * 22.0, 0,  4.0] };
-        p.Shin_L    = { r: [Math.max(0, sa) * 20.0, 0, 0] };
-        p.Foot_L    = { r: [-sa * 10.0, 0, 0] };
-        p.Thigh_R   = { r: [-sa * 22.0, 0, -4.0] };
-        p.Shin_R    = { r: [Math.max(0, -sa) * 20.0, 0, 0] };
-        p.Foot_R    = { r: [ sa * 10.0, 0, 0] };
+        p.Pelvis    = { t: [ca * 0.055, stomp * 0.055 - 0.02, 0], r: [5.5, sa * 7.0, ca * 5.0] };
+        p.Spine     = { r: [6.0, -sa * 8.5, ca * 3.5] };
+        p.Chest     = { r: [4.5, -sa * 11.0, ca * 3.5] };
+        p.Head      = { r: [-8.0, sa * 7.0, 0] };
+        // Heavy bent-elbow juggernaut arms (NO stiff T-pose splay!)
+        p.Arm_R     = { r: [sa * 24.0 - 16.0,  6.0, -14.0 - Math.max(0, -ca) * 5.0] };
+        p.Forearm_R = { r: [-36.0 + ca * 14.0, 0, -4.0] };
+        p.Arm_L     = { r: [-sa * 22.0 - 18.0, -6.0,  14.0 + Math.max(0, ca) * 5.0] };
+        p.Forearm_L = { r: [-38.0 - ca * 14.0, 0,  4.0] };
+        p.Thigh_L   = { r: [ sa * 24.0, 0,  4.0] };
+        p.Shin_L    = { r: [-Math.max(0, -ca) * 18.0 + Math.max(0, sa) * 16.0, 0, 0] };
+        p.Foot_L    = { r: [-sa * 12.0, 0, 0] };
+        p.Thigh_R   = { r: [-sa * 24.0, 0, -4.0] };
+        p.Shin_R    = { r: [-Math.max(0,  ca) * 18.0 + Math.max(0, -sa) * 16.0, 0, 0] };
+        p.Foot_R    = { r: [ sa * 12.0, 0, 0] };
       },
     },
     {
@@ -1131,23 +1146,29 @@ const bruteRig = {
       },
     },
     {
-      name: 'enrage_charge', duration: 0.72, fps: 30,
+      name: 'enrage_charge', duration: 0.78, fps: 30, airborne: true, groundStick: false,
       eval(tn, _ts, p) {
+        // MENACING HUNCHED JUGGERNAUT BULL-CHARGE (bent pumping gorilla/tank elbows, NOT stiff T-pose wings!)
         const a = tn * Math.PI * 2;
         const sa = Math.sin(a), ca = Math.cos(a);
-        p.Pelvis    = { t: [ca * 0.045, Math.abs(sa) * 0.065, 0.05], r: [11.0, sa * 8.0, ca * 4.5] };
-        p.Spine     = { r: [13.0, -sa * 10.0, 0] };
-        p.Chest     = { r: [8.0, -sa * 13.0, 0] };
-        p.Head      = { r: [-14.0, sa * 7.0, 0] };
-        p.Jaw       = { r: [20.0 + Math.abs(sa) * 8, 0, 0] };
-        p.Arm_R     = { r: [sa * 32.0 - 14.0, 0, -24.0] }; // Wide outward (-24°) clears thighs!
-        p.Forearm_R = { r: [-18.0 + ca * 14.0, 0, -8.0] };
-        p.Arm_L     = { r: [-sa * 30.0 - 16.0, 0,  24.0] }; // Wide outward (+24°) clears thighs!
-        p.Forearm_L = { r: [-20.0 - ca * 14.0, 0,  8.0] };
-        p.Thigh_L   = { r: [ sa * 32.0 + 4, 0,  5.0] };
-        p.Shin_L    = { r: [Math.max(0, sa) * 28.0, 0, 0] };
-        p.Thigh_R   = { r: [-sa * 32.0 + 4, 0, -5.0] };
-        p.Shin_R    = { r: [Math.max(0, -sa) * 28.0, 0, 0] };
+        const strideLift = Math.abs(sa) * 0.085;
+        p.Pelvis    = { t: [ca * 0.055, strideLift - 0.03, 0.06], r: [12.0, sa * 9.0, ca * 5.0] };
+        p.Spine     = { r: [14.0, -sa * 11.0, 0] };
+        p.Chest     = { r: [10.0, -sa * 14.0, 0] };
+        p.Head      = { r: [-20.0, sa * 8.0, 0] };
+        p.Jaw       = { r: [24.0 + Math.abs(sa) * 10, 0, 0] };
+        // Heavy hunched battering-ram arms pumping powerfully forward/back with deep bent elbows!
+        p.Arm_R     = { r: [sa * 36.0 - 24.0,  10.0, -14.0] };
+        p.Forearm_R = { r: [-48.0 + ca * 20.0, 0, -5.0] };
+        p.Arm_L     = { r: [-sa * 36.0 - 24.0, -10.0,  14.0] };
+        p.Forearm_L = { r: [-48.0 - ca * 20.0, 0,  5.0] };
+        // Heavy driving juggernaut legs with proper knee tuck on swing & powerful stomp on impact!
+        p.Thigh_L   = { r: [ sa * 34.0 + 2, 0,  4.5] };
+        p.Shin_L    = { r: [-Math.max(0, -ca) * 24.0 + Math.max(0, sa) * 24.0, 0, 0] };
+        p.Foot_L    = { r: [-sa * 14.0, 0, 0] };
+        p.Thigh_R   = { r: [-sa * 34.0 + 2, 0, -4.5] };
+        p.Shin_R    = { r: [-Math.max(0,  ca) * 24.0 + Math.max(0, -sa) * 24.0, 0, 0] };
+        p.Foot_R    = { r: [ sa * 14.0, 0, 0] };
       },
     },
     {

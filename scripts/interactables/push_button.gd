@@ -60,10 +60,13 @@ func _build_mesh() -> void:
 	lbl.font = font
 	lbl.text = button_label_text
 	lbl.font_size = 34
-	lbl.pixel_size = 0.0011
+	lbl.pixel_size = 0.00072
 	lbl.position = Vector3(0.0, 0.0, 0.015)
 	lbl.modulate = Color(1.0, 1.0, 1.0)
 	lbl.outline_size = 5
+	var la := lbl.get_aabb()
+	if la.size.x > 0.056 and la.size.x > 0.001:
+		lbl.pixel_size *= (0.056 / la.size.x)
 	_cap.add_child(lbl)
 
 	# Interactable detection volume on layer 2

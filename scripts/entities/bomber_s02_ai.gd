@@ -22,8 +22,8 @@ enum State {
 }
 
 @export var walk_speed: float = 0.75
-@export var grab_trigger_dist: float = 0.68
-@export var grab_hold_dist: float = 0.60
+@export var grab_trigger_dist: float = 1.65
+@export var grab_hold_dist: float = 1.55
 @export var grab_fuse_duration: float = 2.50
 @export var sac_max_hp: float = 40.0
 @export var aoe_radius: float = 3.0
@@ -35,6 +35,7 @@ var sac_hp: float = 40.0
 var _state_timer: float = 0.0
 var _fume_timer: float = 0.0
 var _sac_light: OmniLight3D
+var _grab_warn_lbl: Label3D
 
 func _on_monster_ready() -> void:
 	specimen_id = "S-02"
@@ -45,8 +46,26 @@ func _on_monster_ready() -> void:
 	weakpoint_multiplier = 2.5
 	move_accel = 6.5
 	move_decel = 9.0
+	min_player_standoff = maxf(min_player_standoff, grab_hold_dist)
 	_sac_light = get_node_or_null("ModelRoot/AcidSacGlow") as OmniLight3D
+	_setup_grab_warning_label()
 	_set_state_label("IDLE")
+
+func _setup_grab_warning_label() -> void:
+	var font := load("res://resources/thai_font.tres") as Font
+	_grab_warn_lbl = Label3D.new()
+	_grab_warn_lbl.name = "GrabFuseWarnLabel"
+	_grab_warn_lbl.font = font
+	_grab_warn_lbl.shaded = false
+	_grab_warn_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_grab_warn_lbl.no_depth_test = true
+	_grab_warn_lbl.pixel_size = 0.0040
+	_grab_warn_lbl.font_size = 28
+	_grab_warn_lbl.outline_size = 6
+	_grab_warn_lbl.modulate = Color(1.0, 0.25, 0.16)
+	_grab_warn_lbl.position = Vector3(0.0, 1.85, 0.0)
+	_grab_warn_lbl.visible = false
+	add_child(_grab_warn_lbl)
 
 func _physics_process(delta: float) -> void:
 	if state == State.NORMAL_DEATH or state == State.SAC_EXPLOSION:
@@ -54,12 +73,13 @@ func _physics_process(delta: float) -> void:
 			_sac_light.light_energy = lerpf(_sac_light.light_energy, 0.0, minf(1.0, delta * 3.5))
 		return
 
-	# Ambient dorsal vent acid fumes while alive
-	_fume_timer += delta
-	if _fume_timer >= 0.75 and _model_root != null:
-		_fume_timer = 0.0
-		var side := -1.0 if randf() < 0.5 else 1.0
-		SlekMonsterVFX.spawn_fume_puff(_model_root, Vector3(side * 0.20, 1.58, -0.10), Color(0.58, 0.96, 0.22), 0.48)
+	# Ambient dorsal vent acid fumes while alive (only when near player in VR to save swarm budget!)
+	if vr_lod_tier == 0:
+		_fume_timer += delta
+		if _fume_timer >= 0.85 and _model_root != null:
+			_fume_timer = 0.0
+			var side := -1.0 if randf() < 0.5 else 1.0
+			SlekMonsterVFX.spawn_fume_puff(_model_root, Vector3(side * 0.20, 1.58, -0.10), Color(0.58, 0.96, 0.22), 0.48)
 
 	if _stun_timer > 0.0:
 		_stun_timer -= delta
@@ -79,6 +99,11 @@ func _physics_process(delta: float) -> void:
 	if state == State.GRAB_DETONATE:
 		_state_timer += delta
 		_face_target(delta, 10.0)
+		_enforce_player_standoff()
+		var time_left := maxf(0.0, grab_fuse_duration - _state_timer)
+		if _grab_warn_lbl != null:
+			_grab_warn_lbl.visible = true
+			_grab_warn_lbl.text = "กำลังระเบิด %.1fs — ยิงหัว!" % time_left
 		if _sac_light != null:
 			var t := clampf(_state_timer / grab_fuse_duration, 0.0, 1.0)
 			var pulse := 0.5 + 0.5 * sin(_state_timer * lerpf(8.0, 34.0, t))
@@ -103,16 +128,27 @@ func _physics_process(delta: float) -> void:
 
 		State.WADDLE_WALK:
 			_face_target(delta, 4.5)
-			if dist <= grab_trigger_dist:
-				# Position cleanly at 0.60m so VR player can raise pistol to headshot!
+			var effective_hold := maxf(grab_hold_dist, min_player_standoff)
+			if dist <= maxf(grab_trigger_dist, effective_hold + 0.08):
+				# Slide smoothly to comfortable standoff distance via physics so Bomber NEVER teleports through walls/props!
 				var away := -to_target.normalized() if dist > 0.01 else -global_transform.basis.z
-				var hold_pos := target_p + away * grab_hold_dist
-				global_position.x = hold_pos.x
-				global_position.z = hold_pos.z
+				var hold_pos := target_p + away * effective_hold
+				var corr := Vector3(hold_pos.x - global_position.x, 0.0, hold_pos.z - global_position.z)
+				if delta > 0.0001 and corr.length() > 0.005:
+					velocity.x = clampf(corr.x / delta, -4.0, 4.0)
+					velocity.z = clampf(corr.z / delta, -4.0, 4.0)
+					velocity.y = 0.0
+					move_and_slide()
+				_enforce_player_standoff()
 				_enter_state(State.GRAB_DETONATE)
 				return
 			var move_dir := to_target.normalized() if dist > 0.01 else global_transform.basis.z
-			_apply_grounded_physics(move_dir * walk_speed, delta)
+			var smart_dir := _compute_smart_move_dir(move_dir, delta, 2.1, 0.46)
+			var sep := _compute_crowd_separation(0.95) * 0.28
+			var dir_final := (smart_dir + sep)
+			dir_final.y = 0.0
+			dir_final = dir_final.normalized() if dir_final.length_squared() > 0.001 else smart_dir
+			_apply_grounded_physics(dir_final * walk_speed, delta)
 
 func _enter_state(new_state: State) -> void:
 	state = new_state
@@ -132,14 +168,22 @@ func _enter_state(new_state: State) -> void:
 			_play_sfx("acid_hiss", -4.0, 1.1)
 		State.HEADSHOT_CANCEL:
 			is_defeated = true
+			_set_combat_colliders_enabled(false)
+			if _grab_warn_lbl != null:
+				_grab_warn_lbl.visible = false
 			_set_state_label("HEADSHOT CANCEL! (NO BLAST)")
 			play_clip("headshot_cancel", 0.05, 1.0, true)
 			_play_sfx("acid_hiss", -6.0, 0.65)
 		State.STUNNED:
+			if _grab_warn_lbl != null:
+				_grab_warn_lbl.visible = false
 			_set_state_label("STUNNED (AOE)")
 			play_clip("headshot_cancel", 0.10, 0.65, true)
 		State.NORMAL_DEATH:
 			is_defeated = true
+			_set_combat_colliders_enabled(false)
+			if _grab_warn_lbl != null:
+				_grab_warn_lbl.visible = false
 			_set_state_label("NORMAL DEATH (GREEN BLOOD + SAC DEFLATE)")
 			play_clip("normal_death", 0.10, 1.0, true)
 			_play_sfx("acid_hiss", -6.0, 0.55)
@@ -150,6 +194,9 @@ func _enter_state(new_state: State) -> void:
 			defeated.emit(specimen_id)
 		State.SAC_EXPLOSION:
 			is_defeated = true
+			_set_combat_colliders_enabled(false)
+			if _grab_warn_lbl != null:
+				_grab_warn_lbl.visible = false
 			_set_state_label("SAC-SHOT AOE EXPLOSION (3.0m)")
 			play_clip("sac_explosion", 0.05, 1.0, true)
 			_trigger_aoe_explosion(false)
@@ -157,6 +204,9 @@ func _enter_state(new_state: State) -> void:
 
 func _detonate_grab_instant_kill() -> void:
 	is_defeated = true
+	_set_combat_colliders_enabled(false)
+	if _grab_warn_lbl != null:
+		_grab_warn_lbl.visible = false
 	state = State.SAC_EXPLOSION
 	_set_state_label("GRAB BLAST — INSTANT KILL (100%)!")
 	play_clip("sac_explosion", 0.05, 1.0, true)
@@ -271,6 +321,8 @@ func reset_monster() -> void:
 	sac_hp = sac_max_hp
 	state = State.IDLE
 	_state_timer = 0.0
+	if _grab_warn_lbl != null:
+		_grab_warn_lbl.visible = false
 	if _sac_light != null:
 		_sac_light.light_energy = 1.15
 	_set_state_label("IDLE")

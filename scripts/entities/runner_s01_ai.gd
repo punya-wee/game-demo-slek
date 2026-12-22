@@ -19,8 +19,8 @@ enum State {
 }
 
 @export var sprint_speed: float = 3.5
-@export var lunge_trigger_dist: float = 2.05
-@export var lunge_stop_dist: float = 0.70
+@export var lunge_trigger_dist: float = 2.65
+@export var lunge_stop_dist: float = 1.65
 @export var lunge_damage: float = 16.0
 @export var telegraph_duration: float = 0.35
 @export var lunge_duration: float = 0.55
@@ -43,6 +43,7 @@ func _on_monster_ready() -> void:
 	weakpoint_multiplier = 2.0
 	move_accel = 22.0
 	move_decel = 24.0
+	min_player_standoff = maxf(min_player_standoff, lunge_stop_dist)
 	_set_state_label("IDLE")
 
 func _physics_process(delta: float) -> void:
@@ -79,20 +80,36 @@ func _physics_process(delta: float) -> void:
 
 		State.SPRINT:
 			_face_target(delta, 9.5)
+			var effective_stop := maxf(lunge_stop_dist, min_player_standoff)
 			if dist <= lunge_trigger_dist and _attack_recovery_cd <= 0.0:
 				_enter_state(State.LUNGE_TELEGRAPH)
 				return
 			var move_dir := to_target.normalized() if dist > 0.01 else global_transform.basis.z
-			# Subtle predatory weave with real momentum acceleration & floor gravity
-			var side := Vector3(-move_dir.z, 0.0, move_dir.x) * sin(_state_timer * 7.5) * 0.16
-			_apply_grounded_physics((move_dir + side).normalized() * sprint_speed, delta)
+			if dist <= effective_stop + 0.12:
+				# Stop cleanly right in front of the player during attack recovery — ZERO orbiting/circling!
+				play_clip("idle", 0.14)
+				var sep := _compute_crowd_separation(0.82)
+				# Only separate tangentially if two monsters overlap on the exact same spot
+				var tangent_sep := sep - move_dir * sep.dot(move_dir)
+				_apply_grounded_physics(tangent_sep * 0.9, delta)
+			else:
+				# Charge STRAIGHT toward player while smartly dodging obstacles in the lane!
+				play_clip("sprint", 0.12)
+				var smart_dir := _compute_smart_move_dir(move_dir, delta, 2.0, 0.44)
+				var sep := _compute_crowd_separation(1.68) * 0.80
+				var dir_final := (smart_dir + sep)
+				dir_final.y = 0.0
+				dir_final = dir_final.normalized() if dir_final.length_squared() > 0.001 else smart_dir
+				_apply_grounded_physics(dir_final * sprint_speed, delta)
 
 		State.LUNGE_TELEGRAPH:
 			_face_target(delta, 12.0)
+			_enforce_player_standoff()
 			if _state_timer >= telegraph_duration:
 				_lunge_start_pos = global_position
 				var dir := to_target.normalized() if dist > 0.01 else global_transform.basis.z
-				var travel := maxf(0.25, dist - lunge_stop_dist)
+				var effective_stop := maxf(lunge_stop_dist, min_player_standoff)
+				var travel := maxf(0.0, dist - effective_stop)
 				_lunge_end_pos = global_position + dir * travel
 				_lunge_damage_dealt = false
 				_enter_state(State.LUNGE_ATTACK)
@@ -101,11 +118,23 @@ func _physics_process(delta: float) -> void:
 			var t := clampf(_state_timer / lunge_duration, 0.0, 1.0)
 			var move_t := clampf(t / 0.72, 0.0, 1.0)
 			var next_pos := _lunge_start_pos.lerp(_lunge_end_pos, 1.0 - pow(1.0 - move_t, 2.0))
-			global_position.x = next_pos.x
-			global_position.z = next_pos.z
+			var step_delta := Vector3(next_pos.x - global_position.x, 0.0, next_pos.z - global_position.z)
+			if delta > 0.0001:
+				velocity.x = step_delta.x / delta
+				velocity.z = step_delta.z / delta
+			else:
+				velocity.x = 0.0
+				velocity.z = 0.0
+			velocity.y = 0.0 if is_on_floor() else velocity.y - gravity_accel * delta
+			move_and_slide()
+			if global_position.y < 0.0:
+				global_position.y = 0.0
+				velocity.y = 0.0
+			_enforce_player_standoff()
 			if not _lunge_damage_dealt and t >= 0.45:
 				_lunge_damage_dealt = true
-				if global_position.distance_to(_get_player_flat_pos()) <= 1.25:
+				var effective_stop := maxf(lunge_stop_dist, min_player_standoff)
+				if global_position.distance_to(_get_player_flat_pos()) <= maxf(1.25, effective_stop + 0.65):
 					_play_sfx("flesh_hit", -5.0, 1.25)
 					player_attacked.emit(lunge_damage, "claw", 0.0)
 			if _state_timer >= lunge_duration:
@@ -142,6 +171,7 @@ func _enter_state(new_state: State) -> void:
 			play_clip("hit_stagger", 0.10, 0.7, true)
 		State.DEAD:
 			is_defeated = true
+			_set_combat_colliders_enabled(false)
 			_set_state_label("DEAD (GREEN BIO-BLOOD)")
 			play_clip("death", 0.10, 1.0, true)
 			_play_sfx("flesh_hit", -5.0, 0.78)

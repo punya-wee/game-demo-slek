@@ -750,9 +750,11 @@ export function buildDrEllie() {
   const mOutfit = model.addMaterial(outfitMat);
 
   // 1) Stylized PS2 Head, Hand-Painted Face, Sleek Cohesive Hair + Pointed Bangs & Radio Mic
+  model.setPart('head');
   addEllieHeadAndHair(model, mFace, mHud, mOutfit);
 
   // 2) Clean Neckline Transition (EVA neck collar removed per user request — sleek lab respirator mask stands out cleanly!)
+  model.setPart('torso');
   const evaUV = [0.76, 0.02, 0.99, 0.24];
   // Slim dark thermal suit turtleneck rim right at collarbone base (y = 1.326..1.344)
   const suitCollar = [1.324, 1.335, 1.344].map((y, idx) => {
@@ -772,9 +774,9 @@ export function buildDrEllie() {
     { y: 0.925, rx: 0.142, rz: 0.092, z: -0.004 },
     { y: 1.015, rx: 0.106, rz: 0.076, z: -0.001 },
     { y: 1.100, rx: 0.118, rz: 0.084, z:  0.003 },
-    { y: 1.195, rx: 0.134, rz: 0.102, z:  0.012, bust: true },
-    { y: 1.280, rx: 0.144, rz: 0.082, z:  0.000 },
-    { y: 1.342, rx: 0.076, rz: 0.064, z: -0.002 },
+    { y: 1.195, rx: 0.124, rz: 0.098, z:  0.010, bust: true },
+    { y: 1.280, rx: 0.112, rz: 0.078, z:  0.000 },
+    { y: 1.342, rx: 0.068, rz: 0.060, z: -0.002 },
   ];
   const torsoRings = torsoSpec.map(ts =>
     Array.from({ length: 22 }, (_, s) => {
@@ -802,6 +804,7 @@ export function buildDrEllie() {
   });
   model.addLoft(mOutfit, beltRings, beltUV, { smooth: true });
   model.addBevelBox(mOutfit, [0, 0.991, 0.089], [0.044, 0.032, 0.015], [0, 0, 0], 0.005, evaUV, { smooth: true });
+  model.setPart('leg_R');
   model.addBevelBox(mOutfit, [-0.142, 0.775, 0.014], [0.034, 0.128, 0.064], [0.06, 0, -0.05], 0.008, beltUV, { smooth: true });
   for (const sy of [0.805, 0.738]) {
     const strap = [sy - 0.011, sy + 0.011].map(y =>
@@ -813,46 +816,60 @@ export function buildDrEllie() {
     model.addLoft(mOutfit, strap, beltUV, { smooth: true });
   }
 
-  // 4) BUTTER-SMOOTH HIGH-SUBDIVISION TAILORED LAB COAT WITH CONTINUOUS FEMININE SHOULDER SLOPE!
+  // 4) BUTTER-SMOOTH HIGH-SUBDIVISION TAILORED LAB COAT WITH NATURAL A-LINE FLARE & FRONT WALKING OPENING!
+  model.setPart('coat');
   const coatR = 22, coatC = 28;
   const coatGrid = [], coatUVs = [];
+  const coatProfile = (tr) => {
+    const shSlope = smoothstep(0.0, 0.055, tr);
+    const chestEase = Math.exp(-Math.pow((tr - 0.18) / 0.12, 2));
+    // Sleek tailored anatomical waist (y~1.05m) with streamlined A-line ease over hips & thighs (NOT bell-shaped!)
+    const waistCin = Math.exp(-Math.pow((tr - 0.36) / 0.095, 2));
+    const hipCurve = smoothstep(0.36, 0.58, tr);
+    const skirtFlare = smoothstep(0.42, 1.0, tr);
+    const rx = lerp(0.136, 0.160, shSlope) * lerp(1.0, 0.90, waistCin) + hipCurve * 0.022 + skirtFlare * 0.044;
+    const rz = lerp(0.100, 0.118, shSlope) * lerp(1.0, 0.92, waistCin) + chestEase * 0.020 + hipCurve * 0.018 + skirtFlare * 0.032;
+    const zOff = chestEase * 0.009 - 0.003;
+    const openHalfAngle = lerp(0.40, 0.84, skirtFlare);
+    return { rx, rz, zOff, openHalfAngle, skirtFlare };
+  };
   for (let r = 0; r <= coatR; r++) {
     const tr = r / coatR;
-    const shSlope = smoothstep(0.0, 0.09, tr);
-    const waistCin = Math.exp(-Math.pow((tr - 0.37) / 0.14, 2));
-    const skirtFlare = smoothstep(0.37, 1.0, tr);
-    const rx = lerp(0.108, 0.158, shSlope) * lerp(1.0, 0.84, waistCin) + lerp(0.0, 0.058, skirtFlare);
-    const rz = lerp(0.084, 0.110, shSlope) * lerp(1.0, 0.88, waistCin) + lerp(0.0, 0.044, skirtFlare);
+    const { rx, rz, zOff, openHalfAngle, skirtFlare } = coatProfile(tr);
     const row = [], uRow = [];
 
     for (let c = 0; c <= coatC; c++) {
       const tc = c / coatC;
-      const openHalfAngle = lerp(0.42, 0.56, skirtFlare);
+      // Realistic open-front lab coat lapel drape opening gracefully from waist down so front knees move freely!
       const ang = lerp(openHalfAngle, Math.PI * 2 - openHalfAngle, tc);
-      const foldAmp = lerp(0.001, 0.013, skirtFlare);
+      const foldAmp = lerp(0.001, 0.010, skirtFlare);
       const fold = Math.sin(tc * Math.PI * 8 + tr * 1.1) * foldAmp;
       const sideAmt = Math.abs(Math.sin(ang));
-      // Smooth continuous anatomical trapezius-to-deltoid slope (ZERO sharp step or notch!)
-      const shoulderDrop = (1 - smoothstep(0.0, 0.18, tr)) * Math.pow(sideAmt, 1.4) * 0.032;
-      const tatter = tr > 0.90 ? Math.sin(tc * Math.PI * 19) * 0.018 * smoothstep(0.90, 1.0, tr) : 0;
-      const baseY = lerp(1.334, 0.470, tr) - shoulderDrop;
-      row.push([Math.sin(ang) * (rx + fold), baseY + tatter, Math.cos(ang) * (rz + fold) - 0.004]);
+      const shoulderDrop = (1 - smoothstep(0.0, 0.14, tr)) * Math.pow(sideAmt, 1.3) * 0.025;
+      const tatter = tr > 0.90 ? Math.sin(tc * Math.PI * 19) * 0.015 * smoothstep(0.90, 1.0, tr) : 0;
+      const baseY = lerp(1.334, 0.545, tr) - shoulderDrop;
+      row.push([Math.sin(ang) * (rx + fold), baseY + tatter, Math.cos(ang) * (rz + fold) + zOff]);
       uRow.push([lerp(0.01, 0.49, tc), lerp(0.01, 0.49, tr)]);
     }
     coatGrid.push(row); coatUVs.push(uRow);
   }
-  model.addSolidShell(mOutfit, coatGrid, coatUVs, 0.009, {
+  model.addSolidShell(mOutfit, coatGrid, coatUVs, 0.008, {
     smooth: true,
     refCenter: [0, 0.95, 0],
     backUVs: coatUVs.map(row => row.map(([u, v]) => [lerp(0.52, 0.98, u * 2), lerp(0.52, 0.74, v * 2)])),
   });
 
-  // Smooth Curved V-Notched Lapels + Chest ID Badge w/ Yellow Star!
+  // Smooth Curved V-Notched Lapels, Exterior Side Pocket Flaps & Chest ID Badge (computed flush on outer coat surface!)
+  const coatSurfPt = (yTarget, ang, outPad = 0.007) => {
+    const tr = clamp((1.334 - yTarget) / (1.334 - 0.545), 0, 1);
+    const { rx, rz, zOff } = coatProfile(tr);
+    return [Math.sin(ang) * (rx + outPad), yTarget, Math.cos(ang) * (rz + outPad) + zOff];
+  };
   for (const s of [-1, 1]) {
     const lGrid = [
-      [[s * 0.068, 1.326, 0.082], [s * 0.098, 1.312, 0.080]],
-      [[s * 0.068, 1.224, 0.114], [s * 0.120, 1.216, 0.102]],
-      [[s * 0.064, 1.105, 0.104], [s * 0.078, 1.100, 0.101]],
+      [coatSurfPt(1.320, s * 0.44, 0.006), coatSurfPt(1.306, s * 0.66, 0.006)],
+      [coatSurfPt(1.218, s * 0.44, 0.007), coatSurfPt(1.210, s * 0.78, 0.007)],
+      [coatSurfPt(1.095, s * 0.44, 0.006), coatSurfPt(1.090, s * 0.56, 0.006)],
     ];
     const lUV = [
       [[0.55, 0.54], [0.70, 0.54]],
@@ -860,9 +877,15 @@ export function buildDrEllie() {
       [[0.55, 0.73], [0.70, 0.73]],
     ];
     model.addSolidShell(mOutfit, lGrid, lUV, 0.005, { smooth: true, refCenter: [0, 1.2, 0] });
-    model.addBevelBox(mOutfit, [s * 0.130, 0.795, 0.086], [0.052, 0.014, 0.007], [0.06, s * 0.62, -s * 0.05], 0.003, [0.54, 0.54, 0.76, 0.62], { smooth: true });
+    const pAng = s * 1.06;
+    const pPos = coatSurfPt(0.795, pAng, 0.004);
+    const pProf = coatProfile(clamp((1.334 - 0.795) / (1.334 - 0.545), 0, 1));
+    // Tangent yaw strictly hugging the coat ellipse contour (ZERO protruding pocket corners!)
+    const pYaw = Math.atan2(pProf.rx * Math.cos(pAng), -pProf.rz * Math.sin(pAng)) + (s > 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+    model.addBevelBox(mOutfit, pPos, [0.052, 0.013, 0.006], [0.02, pYaw, 0.0], 0.003, [0.54, 0.54, 0.76, 0.62], { smooth: true });
   }
-  model.addBevelBox(mOutfit, [0.098, 1.202, 0.114], [0.042, 0.054, 0.006], [-0.08, 0.24, 0], 0.002, [0.76, 0.26, 0.99, 0.49], {
+  const badgePos = coatSurfPt(1.202, 0.66, 0.008);
+  model.addBevelBox(mOutfit, badgePos, [0.042, 0.054, 0.006], [-0.06, 0.44, 0], 0.002, [0.76, 0.26, 0.99, 0.49], {
     frontUV: [0.755, 0.255, 0.995, 0.495],
   });
 
@@ -872,6 +895,7 @@ export function buildDrEllie() {
   const snkSoleUV  = [0.02, 0.90, 0.48, 0.96];
   const snkTreadUV = [0.02, 0.96, 0.48, 0.995];
   for (const s of [-1, 1]) {
+    model.setPart(s === 1 ? 'leg_L' : 'leg_R');
     model.addTube(mOutfit, [
       { p: [s * 0.076, 0.905, -0.005], rx: 0.072, rz: 0.076 },
       { p: [s * 0.082, 0.730,  0.004], rx: 0.061, rz: 0.065 },
@@ -927,6 +951,7 @@ export function buildDrEllie() {
   const sleeveUV = [0.52, 0.52, 0.98, 0.74];
   const armSkinUV = [0.78, 0.78, 0.91, 0.96];
   for (const s of [-1, 1]) {
+    model.setPart(s === 1 ? 'arm_L' : 'arm_R');
     const inP  = [s * 0.106, 1.290, -0.006]; // Smoothly rooted INSIDE upper coat shoulder slope!
     const midS = [s * 0.146, 1.274, -0.007]; // Seamless trapezius-to-deltoid curve!
     const shP  = [s * 0.172, 1.246, -0.009]; // Natural rounded feminine deltoid

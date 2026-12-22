@@ -25,7 +25,7 @@ var _choreographer_locked: bool = false
 
 func _ready() -> void:
 	collision_layer = 2 | 8 # Interactables (2) + PhysicsProps (8)
-	collision_mask = 1 | 4 | 8 # WorldStatic (1) + PhysicsHands (4) + PhysicsProps (8)
+	collision_mask = 1 | 4 | 8 | 16 # WorldStatic (1) + PhysicsHands (4) + PhysicsProps (8) + DrEllieSolidBody (16)
 	continuous_cd = true
 	linear_damp = 0.25
 	angular_damp = 0.45

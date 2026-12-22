@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccvtklm3mc7hb"
 path.s3tc="res://.godot/imported/spitter_s02_bomber_orm.png-143018c02b31313929eb0a2e7d66d41d.s3tc.ctex"
+path.etc2="res://.godot/imported/spitter_s02_bomber_orm.png-143018c02b31313929eb0a2e7d66d41d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/spitter_s02_bomber_orm.png"
-dest_files=["res://.godot/imported/spitter_s02_bomber_orm.png-143018c02b31313929eb0a2e7d66d41d.s3tc.ctex"]
+dest_files=["res://.godot/imported/spitter_s02_bomber_orm.png-143018c02b31313929eb0a2e7d66d41d.s3tc.ctex", "res://.godot/imported/spitter_s02_bomber_orm.png-143018c02b31313929eb0a2e7d66d41d.etc2.ctex"]
 
 [params]
 
@@ -43,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=0

@@ -1,0 +1,11 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("Segoe UI", "Leelawadee UI", "Tahoma", "Sans-Serif")
+font_weight = 700
+antialiasing = 1
+hinting = 1
+subpixel_positioning = 1
+multichannel_signed_distance_field = true
+msdf_pixel_range = 16
+msdf_size = 64

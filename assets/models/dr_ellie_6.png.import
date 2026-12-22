@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccxb47rk4nb6s"
 path.s3tc="res://.godot/imported/dr_ellie_6.png-4b8423f961af1a3542b6be5514e49a4f.s3tc.ctex"
+path.etc2="res://.godot/imported/dr_ellie_6.png-4b8423f961af1a3542b6be5514e49a4f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/dr_ellie_6.png"
-dest_files=["res://.godot/imported/dr_ellie_6.png-4b8423f961af1a3542b6be5514e49a4f.s3tc.ctex"]
+dest_files=["res://.godot/imported/dr_ellie_6.png-4b8423f961af1a3542b6be5514e49a4f.s3tc.ctex", "res://.godot/imported/dr_ellie_6.png-4b8423f961af1a3542b6be5514e49a4f.etc2.ctex"]
 
 [params]
 

@@ -97,6 +97,7 @@ var _has_prev: bool = false
 var _recoil_timer: float = 0.0
 var _was_colliding: bool = false
 var _haptic_cooldown: float = 0.0
+var watch_check_locked: bool = false
 
 func _ready() -> void:
 	_build_physics_body()
@@ -174,33 +175,38 @@ func _build_hand_geometry() -> void:
 	visual_root.name = "VisualRoot"
 	physics_body.add_child(visual_root)
 
-	# Materials (Ares Station Dr. Ellie spacesuit glove + crisp dark joints + accent cuff)
+	# Materials styled cleanly after Dr. Ellie (white scientist lab coat sleeve + natural skin + subtle bandage/tech cuff!)
 	var suit_mat := StandardMaterial3D.new()
-	suit_mat.albedo_color = Color(0.76, 0.80, 0.86)
-	suit_mat.roughness = 0.62
+	suit_mat.albedo_color = Color(0.86, 0.69, 0.59) # Dr. Ellie natural skin tone on articulated hand/fingers
+	suit_mat.roughness = 0.68
+
+	var sleeve_mat := StandardMaterial3D.new()
+	sleeve_mat.albedo_color = Color(0.90, 0.92, 0.95) # Crisp white Dr. Ellie research lab coat sleeve
+	sleeve_mat.roughness = 0.72
 
 	var palm_pad_mat := StandardMaterial3D.new()
-	palm_pad_mat.albedo_color = Color(0.18, 0.21, 0.28)
-	palm_pad_mat.roughness = 0.82
+	palm_pad_mat.albedo_color = Color(0.80, 0.76, 0.68) if is_right_hand else Color(0.82, 0.65, 0.55) # Bandage wrap on right palm / skin on left
+	palm_pad_mat.roughness = 0.78
 
 	var joint_mat := StandardMaterial3D.new()
-	joint_mat.albedo_color = Color(0.12, 0.15, 0.22)
-	joint_mat.roughness = 0.45
-	joint_mat.metallic = 0.30
+	joint_mat.albedo_color = Color(0.76, 0.58, 0.49)
+	joint_mat.roughness = 0.72
+	joint_mat.metallic = 0.0
 
 	var accent_mat := StandardMaterial3D.new()
-	accent_mat.albedo_color = hand_accent_color
-	accent_mat.emission_enabled = true
-	accent_mat.emission = hand_accent_color
-	accent_mat.emission_energy_multiplier = 0.55
+	accent_mat.albedo_color = Color(0.18, 0.22, 0.28)
+	accent_mat.metallic = 0.45
+	accent_mat.roughness = 0.40
+	if not is_right_hand:
+		accent_mat.emission_enabled = true
+		accent_mat.emission = Color(0.14, 0.78, 0.96)
+		accent_mat.emission_energy_multiplier = 0.35
 
 	_tip_glow_mat = StandardMaterial3D.new()
-	_tip_glow_mat.albedo_color = hand_accent_color
-	_tip_glow_mat.emission_enabled = true
-	_tip_glow_mat.emission = hand_accent_color
-	_tip_glow_mat.emission_energy_multiplier = 1.6
+	_tip_glow_mat.albedo_color = Color(0.88, 0.72, 0.62)
+	_tip_glow_mat.roughness = 0.64
 
-	# Forearm segment (connects wrist back toward elbow/shoulder)
+	# Forearm segment (Dr. Ellie white lab coat sleeve + high-tech titanium cuff)
 	forearm_pivot = Node3D.new()
 	forearm_pivot.name = "ForearmPivot"
 	forearm_pivot.position = Vector3(0.0, 0.0, 0.045)
@@ -208,26 +214,26 @@ func _build_hand_geometry() -> void:
 
 	var wrist_ring := MeshInstance3D.new()
 	var wrist_cyl := CylinderMesh.new()
-	wrist_cyl.top_radius = 0.036
-	wrist_cyl.bottom_radius = 0.039
-	wrist_cyl.height = 0.036
+	wrist_cyl.top_radius = 0.034
+	wrist_cyl.bottom_radius = 0.037
+	wrist_cyl.height = 0.032
 	wrist_cyl.radial_segments = 10
 	wrist_ring.mesh = wrist_cyl
 	wrist_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	wrist_ring.position = Vector3(0.0, 0.0, 0.018)
+	wrist_ring.position = Vector3(0.0, 0.0, 0.016)
 	wrist_ring.material_override = accent_mat
 	forearm_pivot.add_child(wrist_ring)
 
 	var forearm_mesh := MeshInstance3D.new()
 	var arm_cyl := CylinderMesh.new()
-	arm_cyl.top_radius = 0.039
+	arm_cyl.top_radius = 0.038
 	arm_cyl.bottom_radius = 0.048
 	arm_cyl.height = 0.26
 	arm_cyl.radial_segments = 10
 	forearm_mesh.mesh = arm_cyl
 	forearm_mesh.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	forearm_mesh.position = Vector3(0.0, 0.0, 0.16)
-	forearm_mesh.material_override = suit_mat
+	forearm_mesh.material_override = sleeve_mat
 	forearm_pivot.add_child(forearm_mesh)
 
 	var elbow_cap := MeshInstance3D.new()
@@ -539,6 +545,9 @@ func _apply_finger_kinematics() -> void:
 		(chain[2] as Node3D).rotation = Vector3(-deg_to_rad(lerpf(5.0, 68.0, c)), 0.0, 0.0)
 
 func _update_forearm_alignment(dt: float = 0.016) -> void:
+	if watch_check_locked:
+		forearm_pivot.rotation = forearm_pivot.rotation.lerp(Vector3.ZERO, minf(1.0, dt * 18.0))
+		return
 	var wrist_world := forearm_pivot.global_position
 	var to_shoulder := shoulder_world_pos - wrist_world
 	if to_shoulder.length_squared() < 0.01:
@@ -651,13 +660,13 @@ func set_analog_inputs(trigger: float, grip: float) -> void:
 		]
 
 func apply_recoil(kick_pitch_deg: float = 16.0, kick_back_m: float = 0.045) -> void:
-	recoil_pitch_rad = deg_to_rad(kick_pitch_deg)
-	recoil_pos_offset = Vector3(0.0, 0.015, kick_back_m)
-	_recoil_timer = 0.28
-	send_haptic(0.85, 0.08, 160.0)
+	recoil_pitch_rad = deg_to_rad(kick_pitch_deg * 0.72)
+	recoil_pos_offset = Vector3(0.0, 0.012, kick_back_m * 0.78)
+	_recoil_timer = 0.24
+	send_haptic(0.82, 0.075, 155.0)
 	if physics_enabled and physics_body != null:
 		var back_dir := physics_body.global_transform.basis.z
-		physics_body.apply_central_impulse(back_dir * 2.2 + Vector3.UP * 0.9)
+		physics_body.apply_central_impulse(back_dir * 0.38 + Vector3.UP * 0.16)
 
 func get_pose_name_th() -> String:
 	return POSE_NAMES_TH.get(current_pose, "กำหนดเอง (Custom)")

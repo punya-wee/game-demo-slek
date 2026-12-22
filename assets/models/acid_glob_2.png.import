@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3r40ch0rog0h"
 path.s3tc="res://.godot/imported/acid_glob_2.png-adf23740d07c353c40afa59f65923dfa.s3tc.ctex"
+path.etc2="res://.godot/imported/acid_glob_2.png-adf23740d07c353c40afa59f65923dfa.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/acid_glob_2.png"
-dest_files=["res://.godot/imported/acid_glob_2.png-adf23740d07c353c40afa59f65923dfa.s3tc.ctex"]
+dest_files=["res://.godot/imported/acid_glob_2.png-adf23740d07c353c40afa59f65923dfa.s3tc.ctex", "res://.godot/imported/acid_glob_2.png-adf23740d07c353c40afa59f65923dfa.etc2.ctex"]
 
 [params]
 

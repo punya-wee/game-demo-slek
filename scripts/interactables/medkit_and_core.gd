@@ -6,6 +6,7 @@ class_name MedkitAndCoreItem
 signal item_used(item_name: String)
 
 @export var is_medkit: bool = true
+@export var start_docked: bool = false
 
 var sfx: Node
 var player_rig: Node3D
@@ -24,6 +25,27 @@ func _ready() -> void:
 		preferred_pose = HandScript.HandPose.GRIP
 	super._ready()
 	_build_mesh()
+	if start_docked:
+		_dock_at_home()
+
+func _dock_at_home() -> void:
+	_is_docked = true
+	gravity_scale = 0.0
+	freeze = true
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	global_transform = _home_transform
+	reset_physics_interpolation()
+
+func set_home_transform(xform: Transform3D) -> void:
+	super.set_home_transform(xform)
+	if start_docked:
+		_dock_at_home()
+
+func reset_state() -> void:
+	super.reset_state()
+	if start_docked:
+		_dock_at_home()
 
 func _build_mesh() -> void:
 	var col := CollisionShape3D.new()
@@ -85,9 +107,12 @@ func _build_mesh() -> void:
 func on_grab_update(hand: Node3D, delta: float) -> void:
 	super.on_grab_update(hand, delta)
 	if is_medkit and player_rig != null:
-		var chest_pos := player_rig.to_global(Vector3(0.0, 1.25, -0.18))
-		if global_position.distance_to(chest_pos) < 0.28:
-			player_rig.heal_player(25)
-			item_used.emit("ชุดปฐมพยาบาล (+25 HP)")
+		# Realistic medkit rule: only consume when player is actually injured (HP < max_hp)!
+		if player_rig.player_hp >= player_rig.max_player_hp:
+			return
+		var chest_pos := player_rig.to_global(Vector3(0.0, 1.25 - player_rig._current_crouch_drop, -0.18))
+		if global_position.distance_to(chest_pos) < 0.30:
+			player_rig.heal_player(35)
+			item_used.emit("ชุดปฐมพยาบาล (+35 HP)")
 			on_grab_end(hand)
 			reset_state()

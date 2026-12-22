@@ -36,7 +36,7 @@ light_energy = 2.2
 omni_range = 3.8
 
 [node name="WeakPoint_Head" type="Area3D" parent="ModelRoot" groups=["weakpoint"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.00, 0.36)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.165, 0.405)
 collision_layer = 2
 collision_mask = 0
 metadata/hit_zone = "head"

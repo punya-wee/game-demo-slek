@@ -44,6 +44,7 @@ var _spawned_pools: Array[Node] = []
 var _stun_timer: float = 0.0
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _current_clip: String = ""
+var _bio_life: MonsterBioLife
 
 func _ready() -> void:
 	add_to_group("slek_monsters")
@@ -52,6 +53,10 @@ func _ready() -> void:
 	_discover_rig_nodes()
 	_configure_looping_animations()
 	_on_monster_ready()
+	_bio_life = MonsterBioLife.new()
+	_bio_life.name = "MonsterBioLife"
+	add_child(_bio_life)
+	_bio_life.setup(self, _skeleton, specimen_id)
 	play_clip("idle", 0.0)
 
 func _on_monster_ready() -> void:

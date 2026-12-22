@@ -141,6 +141,7 @@ func _enter_state(new_state: State) -> void:
 			_set_state_label("STUNNED (AOE)")
 			play_clip("hit_stagger", 0.10, 0.7, true)
 		State.DEAD:
+			is_defeated = true
 			_set_state_label("DEAD (GREEN BIO-BLOOD)")
 			play_clip("death", 0.10, 1.0, true)
 			_play_sfx("flesh_hit", -5.0, 0.78)
@@ -178,6 +179,7 @@ func take_hit(amount: float, hit_zone: String = "body", _hit_pos: Vector3 = Vect
 
 func trigger_preview_action(action_name: String) -> void:
 	_clear_spawned_pools()
+	is_defeated = false
 	match action_name:
 		"idle":
 			_enter_state(State.IDLE)
